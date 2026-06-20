@@ -262,7 +262,7 @@
     flex-direction: column; gap: 18px;
     transition: opacity 1s ease, visibility 1s;
   }
-  .loader.done { opacity: 0; visibility: hidden; }
+  .loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
   .loader-mark {
     font-family: 'Italiana', serif;
     font-size: 36px; letter-spacing: 8px; color: var(--cream);
@@ -270,12 +270,52 @@
   .loader-bar { width: 180px; height: 1px; background: rgba(255,255,255,0.15); position: relative; overflow: hidden; }
   .loader-bar span { position: absolute; inset: 0; width: 0%; background: var(--gold); }
 
-  @media (max-width: 720px) {
+  @media (max-width: 768px) {
     .header-nav { display: none; }
-    .main-header { padding: 22px; }
-    .slide { padding: 0 24px; }
-    .slide-body { flex-direction: column; gap: 22px; }
-    .progress-wrap { padding: 8px 22px; }
+    .header-actions { display: none; }
+    .main-header { padding: 18px 20px; mix-blend-mode: normal; }
+    .progress-wrap { padding: 8px 20px; top: 56px; gap: 4px; }
+
+    /* hero slides — readable, contained, stacked */
+    .slide {
+      padding: 96px 20px 120px;
+      justify-content: center;
+    }
+    /* scrim so text never clashes with the WebGL mechanism behind it */
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(120% 80% at 50% 45%, rgba(5,3,7,0.72) 0%, rgba(5,3,7,0.35) 45%, transparent 75%);
+      z-index: -1;
+    }
+    .slide-num { font-size: 12px; letter-spacing: 4px; margin-bottom: 16px; }
+    .slide-title {
+      font-size: clamp(34px, 11vw, 52px);
+      letter-spacing: 0;
+      max-width: 100%;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+    .slide-body {
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 26px;
+      max-width: 100%;
+    }
+    .slide-col, .slide-desc { font-size: 15px; line-height: 1.65; max-width: 100%; }
+
+    /* keep every variant left-aligned & on-screen on phones */
+    .slide-2, .slide-4 { align-items: flex-start; text-align: left; }
+    .slide-2 .slide-body, .slide-4 .slide-body { justify-content: flex-start; }
+    .slide-3 { justify-content: center; padding-bottom: 120px; }
+
+    .grid-lines { display: none; }
+  }
+
+  @media (max-width: 360px) {
+    .slide-title { font-size: clamp(30px, 10.5vw, 40px); }
+    .slide-col, .slide-desc { font-size: 14px; }
   }
 </style>
 </head>
@@ -395,13 +435,17 @@
 
   const sizes = { w: window.innerWidth, h: window.innerHeight };
 
-  const camera = new THREE.PerspectiveCamera(42, sizes.w / sizes.h, 0.1, 200);
+  // ---- responsive flags ----
+  const MOBILE_BP = 768;
+  let isMobile = window.innerWidth < MOBILE_BP;
+  // wider FOV on portrait phones so the mechanism fits the narrow frame
+  const camera = new THREE.PerspectiveCamera(isMobile ? 56 : 42, sizes.w / sizes.h, 0.1, 200);
   camera.position.set(0, 0, 14);
   scene.add(camera);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: false });
   renderer.setSize(sizes.w, sizes.h);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -532,7 +576,7 @@
   /* ============================================================
      STARDUST SPARKS — 60% gold / 40% violet
   ============================================================ */
-  const SPARK_COUNT = 2600;
+  const SPARK_COUNT = isMobile ? 900 : 2600;
   const sparkPos = new Float32Array(SPARK_COUNT * 3);
   const sparkCol = new Float32Array(SPARK_COUNT * 3);
   const sparkScale = new Float32Array(SPARK_COUNT);
@@ -831,25 +875,28 @@
   ============================================================ */
   window.addEventListener('resize', () => {
     sizes.w = window.innerWidth; sizes.h = window.innerHeight;
+    isMobile = sizes.w < MOBILE_BP;
     camera.aspect = sizes.w / sizes.h;
+    camera.fov = isMobile ? 56 : 42;
+    ORBIT_RADIUS = isMobile ? 19 : 14;
     camera.updateProjectionMatrix();
     renderer.setSize(sizes.w, sizes.h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     nebulaMat.uniforms.uRes.value.set(sizes.w, sizes.h);
   });
 
   /* ============================================================
      CAMERA ORBIT — full 360° around mechanism on scroll
   ============================================================ */
-  const ORBIT_RADIUS = 14;
+  let ORBIT_RADIUS = isMobile ? 19 : 14;       // pull back on phones so it fully frames
   function updateCamera(p) {
     const angle = p * Math.PI * 2;            // full 360
     const radius = ORBIT_RADIUS - p * 2.0;    // slowly draw closer
     const height = Math.sin(p * Math.PI * 2) * 3.0 + (p - 0.5) * 2.0;
 
-    // mouse parallax offset
-    const mx = mouse.x * 1.6;
-    const my = mouse.y * 1.2;
+    // mouse parallax offset (disabled on touch)
+    const mx = isMobile ? 0 : mouse.x * 1.6;
+    const my = isMobile ? 0 : mouse.y * 1.2;
 
     camera.position.x = Math.sin(angle) * radius + mx;
     camera.position.z = Math.cos(angle) * radius;
@@ -868,7 +915,11 @@
     loaderBar.style.width = loadProg + '%';
     if (loadProg >= 100) {
       clearInterval(loadTimer);
-      setTimeout(() => loader.classList.add('done'), 350);
+      setTimeout(() => {
+        loader.classList.add('done');
+        // hard fallback so the intro never blocks taps after it fades
+        setTimeout(() => { loader.style.display = 'none'; }, 1100);
+      }, 350);
     }
   }, 160);
 

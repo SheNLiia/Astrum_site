@@ -15,7 +15,7 @@
   --text-dim: rgba(243, 235, 210, 0.55);
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
 
 body {
   background: var(--ink);
@@ -23,9 +23,12 @@ body {
   font-family: 'Outfit', sans-serif;
   font-weight: 300;
   overflow-x: hidden;
+  max-width: 100%;
   cursor: none;
   -webkit-font-smoothing: antialiased;
 }
+
+img, canvas, svg, video { max-width: 100%; }
 
 a { color: inherit; text-decoration: none; cursor: none; }
 
@@ -290,9 +293,114 @@ body.leaving .page-fade { opacity: 1; }
 .contact-info a { color: var(--gold-soft); pointer-events: auto; }
 .form-note { font-size: 13px; color: var(--gold-soft); margin-top: 12px; min-height: 18px; }
 
-@media (max-width: 720px) {
+/* ============================================================
+   BURGER + FULLSCREEN MOBILE MENU (injected by site.js)
+============================================================ */
+.burger {
+  display: none;                 /* shown < 768 via media query */
+  position: relative;
+  width: 48px; height: 48px;     /* >= 44x44 touch target */
+  background: transparent;
+  border: none;
+  padding: 0;
+  z-index: 60;
+  pointer-events: auto;
+  cursor: none;
+}
+.burger span {
+  position: absolute;
+  left: 12px; right: 12px;
+  height: 2px;
+  background: var(--cream);
+  border-radius: 2px;
+  transition: transform .3s ease, opacity .3s ease, top .3s ease;
+}
+.burger span:nth-child(1) { top: 17px; }
+.burger span:nth-child(2) { top: 23px; }
+.burger span:nth-child(3) { top: 29px; }
+body.menu-open .burger span:nth-child(1) { top: 23px; transform: rotate(45deg); }
+body.menu-open .burger span:nth-child(2) { opacity: 0; }
+body.menu-open .burger span:nth-child(3) { top: 23px; transform: rotate(-45deg); }
+
+.mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(5,3,7,0.97);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-12px);
+  transition: opacity .3s ease, transform .3s ease, visibility .3s;
+}
+body.menu-open { overflow: hidden; }
+body.menu-open .mobile-menu { opacity: 1; visibility: visible; transform: translateY(0); }
+.mobile-menu a {
+  font-family: 'Italiana', serif;
+  font-size: 30px;
+  letter-spacing: 2px;
+  color: var(--cream);
+  padding: 14px 24px;            /* large tap area */
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+.mobile-menu a.mm-active { color: var(--gold-soft); }
+.mobile-menu .mm-contact {
+  margin-top: 22px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  border: 1px solid var(--gold-soft);
+  border-radius: 40px;
+  padding: 16px 40px;
+}
+.mobile-menu .mm-num {
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--gold-soft);
+  opacity: 0.7;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width: 768px) {
+  body { cursor: auto; }                 /* native cursor / touch on phones */
+  a, button, input, textarea { cursor: pointer; }
+  .cursor-ring, .cursor-dot { display: none; }
+
   .header-nav { display: none; }
-  .main-header { padding: 22px; }
-  .page { padding: 120px 24px 80px; }
+  .header-actions { display: none; }
+  .burger { display: block; }
+  .main-header { padding: 16px 20px; mix-blend-mode: normal; }
+  .brand { font-size: 24px; }
+
+  .page { padding: 110px 20px 80px; }
+  .page-title { font-size: clamp(40px, 13vw, 64px); }
+  .page-lead { font-size: 17px; margin-bottom: 48px; max-width: 100%; }
+  .section-grid { gap: 36px; margin-bottom: 56px; }
+  .quote { font-size: clamp(24px, 7vw, 34px); max-width: 100%; }
+  .divider { margin: 48px 0; }
+
   .contact-grid { grid-template-columns: 1fr; gap: 40px; }
+  .page-nav-foot { gap: 16px; }
+  .page-link { min-height: 44px; align-items: center; }
+  .submit-btn { width: 100%; text-align: center; padding: 18px 24px; }
+  .field input, .field textarea { font-size: 16px; padding: 13px 2px; }   /* 16px avoids iOS zoom; padding → ~44px tap target */
+}
+
+@media (max-width: 360px) {
+  .mobile-menu a { font-size: 26px; }
+  .page-title { font-size: clamp(34px, 12vw, 48px); }
 }
