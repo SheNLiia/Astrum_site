@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Astrum — Механизм Вечности</title>
+<link rel="stylesheet" href="assets/site.css" />
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@300;400;600&display=swap');
+
+  /* ---------- Reset & base ---------- */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --gold: #ffd700;
+    --gold-soft: #f3d27a;
+    --violet: #4b0082;
+    --cream: #fffcf0;
+    --ink: #050307;
+    --text-dim: rgba(243, 235, 210, 0.55);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: inherit; text-decoration: none; cursor: none; }
+
+  /* ---------- WebGL stage ---------- */
+  #webgl {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+    display: block;
+  }
+
+  /* ---------- Scroll spacer (tall page) ---------- */
+  .scroll-track { position: relative; height: 900vh; z-index: 2; pointer-events: none; }
+
+  /* ---------- Header ---------- */
+  .main-header {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 32px 48px;
+    mix-blend-mode: difference;
+  }
+
+  .brand {
+    font-family: 'Italiana', serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: #fff;
+  }
+
+  .header-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .nav-link {
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.85);
+    pointer-events: auto;
+    transition: opacity .4s ease, letter-spacing .4s ease;
+  }
+  .nav-link:hover { opacity: 0.5; letter-spacing: 3px; }
+
+  .nav-dot {
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.6);
+  }
+
+  .header-actions { display: flex; align-items: center; }
+
+  .contact-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #fff;
+    pointer-events: auto;
+  }
+  .btn-circle {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    border: 1px solid #fff;
+    transition: transform .4s ease, background .4s ease;
+  }
+  .contact-btn:hover .btn-circle { background: #fff; transform: scale(1.4); }
+
+  /* ---------- Slides overlay ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 48px;
+    opacity: 0;
+    transition: opacity 1.1s ease;
+  }
+  .slide.active { opacity: 1; }
+
+  .slide-num {
+    font-family: 'Italiana', serif;
+    font-size: 14px;
+    letter-spacing: 6px;
+    color: var(--gold-soft);
+    margin-bottom: 22px;
+    opacity: 0.8;
+  }
+
+  .slide-title {
+    font-family: 'Italiana', serif;
+    font-size: clamp(48px, 9vw, 132px);
+    line-height: 0.95;
+    font-weight: 400;
+    letter-spacing: 1px;
+    max-width: 14ch;
+  }
+
+  .slide-title .ch {
+    display: inline-block;
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(18px);
+    transition: opacity .6s ease, filter .6s ease, transform .6s ease;
+  }
+  .slide.active .slide-title .ch {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+
+  .slide-body {
+    display: flex;
+    gap: 56px;
+    margin-top: 42px;
+    max-width: 720px;
+  }
+  .slide-col, .slide-desc {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text-dim);
+    max-width: 38ch;
+    font-weight: 300;
+  }
+
+  .slide-1 { align-items: flex-start; }
+  .slide-2 { align-items: flex-end;  text-align: right; }
+  .slide-2 .slide-body { justify-content: flex-end; }
+  .slide-3 { align-items: flex-start; justify-content: flex-end; padding-bottom: 14vh; }
+  .slide-4 { align-items: center; text-align: center; }
+  .slide-4 .slide-body { justify-content: center; }
+  .slide-4 .slide-title { max-width: none; }
+
+  /* ---------- Vertical grid lines ---------- */
+  .grid-lines {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .grid-lines .gl {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, rgba(243,210,122,0.10) 30%, rgba(243,210,122,0.10) 70%, transparent);
+  }
+  .grid-lines .gl:nth-child(1) { left: 10%; }
+  .grid-lines .gl:nth-child(2) { left: 30%; }
+  .grid-lines .gl:nth-child(3) { left: 50%; }
+  .grid-lines .gl:nth-child(4) { left: 70%; }
+  .grid-lines .gl:nth-child(5) { left: 90%; }
+
+  .grid-dot {
+    position: absolute;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--gold-soft);
+    box-shadow: 0 0 8px 1px rgba(243,210,122,0.7);
+    left: -1.5px;
+    will-change: transform, opacity;
+  }
+
+  /* ---------- Stories-style progress bar ---------- */
+  .progress-wrap {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    z-index: 40;
+    display: flex;
+    gap: 6px;
+    padding: 10px 48px;
+    pointer-events: none;
+  }
+  .progress-seg {
+    flex: 1;
+    height: 2px;
+    background: rgba(255,255,255,0.14);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-seg span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--gold-soft), var(--gold));
+    box-shadow: 0 0 6px rgba(255,215,0,0.6);
+  }
+
+  /* ---------- Custom cursor ---------- */
+  .cursor-ring, .cursor-dot {
+    position: fixed;
+    top: 0; left: 0;
+    z-index: 999;
+    pointer-events: none;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    will-change: transform;
+  }
+  .cursor-ring {
+    width: 38px; height: 38px;
+    border: 1px solid rgba(243,210,122,0.7);
+    transition: width .3s ease, height .3s ease, border-color .3s ease;
+  }
+  .cursor-dot {
+    width: 5px; height: 5px;
+    background: var(--gold);
+  }
+  .cursor-ring.hover { width: 58px; height: 58px; border-color: var(--gold); }
+
+  /* ---------- Loader ---------- */
+  .loader {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 18px;
+    transition: opacity 1s ease, visibility 1s;
+  }
+  .loader.done { opacity: 0; visibility: hidden; }
+  .loader-mark {
+    font-family: 'Italiana', serif;
+    font-size: 36px; letter-spacing: 8px; color: var(--cream);
+  }
+  .loader-bar { width: 180px; height: 1px; background: rgba(255,255,255,0.15); position: relative; overflow: hidden; }
+  .loader-bar span { position: absolute; inset: 0; width: 0%; background: var(--gold); }
+
+  @media (max-width: 720px) {
+    .header-nav { display: none; }
+    .main-header { padding: 22px; }
+    .slide { padding: 0 24px; }
+    .slide-body { flex-direction: column; gap: 22px; }
+    .progress-wrap { padding: 8px 22px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Page fade transition -->
+  <div class="page-fade"></div>
+
+  <!-- Loader -->
+  <div class="loader" id="loader">
+    <div class="loader-mark">ASTRUM</div>
+    <div class="loader-bar"><span id="loaderBar"></span></div>
+  </div>
+
+  <!-- WebGL canvas -->
+  <canvas id="webgl"></canvas>
+
+  <!-- Vertical grid -->
+  <div class="grid-lines" id="gridLines">
+    <div class="gl"></div><div class="gl"></div><div class="gl"></div><div class="gl"></div><div class="gl"></div>
+  </div>
+
+  <!-- Stories progress -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-seg"><span></span></div>
+    <div class="progress-seg"><span></span></div>
+    <div class="progress-seg"><span></span></div>
+    <div class="progress-seg"><span></span></div>
+  </div>
+
+  <!-- Header -->
+  <div class="main-header">
+    <div class="brand">Astrum</div>
+    <nav class="header-nav">
+      <a href="mechanics.html" class="nav-link">Механика</a>
+      <span class="nav-dot"></span>
+      <a href="orbits.html" class="nav-link">Орбиты</a>
+      <span class="nav-dot"></span>
+      <a href="time.html" class="nav-link">Время</a>
+      <span class="nav-dot"></span>
+      <a href="cosmos.html" class="nav-link">Космос</a>
+    </nav>
+    <div class="header-actions">
+      <a href="contact.html" class="contact-btn">Связаться <span class="btn-circle"></span></a>
+    </div>
+  </div>
+
+  <!-- Slides overlay -->
+  <div class="overlay">
+    <section class="slide slide-1" id="slide-1">
+      <div class="slide-num">01 — Механика</div>
+      <h1 class="slide-title" data-text="Механизм&#10;и Вечность"></h1>
+      <div class="slide-body">
+        <p class="slide-col">Симфония шестеренок, запечатлевшая ритм вселенной. Движение, которое не знает границ, воплощенное в совершенной форме.</p>
+        <p class="slide-col">Рожденный из звездной пыли и инженерной мысли, он соединяет древние тайны неба с точностью современной механики.</p>
+      </div>
+    </section>
+
+    <section class="slide slide-2" id="slide-2">
+      <div class="slide-num">02 — Орбиты</div>
+      <h1 class="slide-title" data-text="Орбиты&#10;Эмоций"></h1>
+      <div class="slide-body">
+        <p class="slide-desc">Мир, застывший в кульминационный момент вращения. Планеты и шестерни, связанные невидимой нитью судьбы.</p>
+      </div>
+    </section>
+
+    <section class="slide slide-3" id="slide-3">
+      <div class="slide-num">03 — Время</div>
+      <h1 class="slide-title" data-text="Жидкое&#10;Время"></h1>
+      <div class="slide-body">
+        <p class="slide-desc">Искусство, которое дышит. Завораживающие потоки золотого света, отражающие каждый поворот механизма в бесконечном цикле.</p>
+      </div>
+    </section>
+
+    <section class="slide slide-4" id="slide-4">
+      <div class="slide-num">04 — Космос</div>
+      <h1 class="slide-title" data-text="Вечный&#10;Момент"></h1>
+      <div class="slide-body">
+        <p class="slide-desc">Созерцание античного устройства через призму новых измерений. Классический механизм, перерожденный в лучах цифровой материи.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Cursor -->
+  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="cursor-dot" id="cursorDot"></div>
+
+  <!-- Scroll track -->
+  <div class="scroll-track"></div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+  /* ============================================================
+     ASSETS — swap these with your hosting bucket
+  ============================================================ */
+  const ASSET_BASE_URL = ''; // e.g. 'https://your-bucket.s3.amazonaws.com/'
+  const MODEL_FILE = 'astrolabe.glb';
+
+  /* ============================================================
+     SCENE SETUP
+  ============================================================ */
+  const canvas = document.getElementById('webgl');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050307);
+  scene.fog = new THREE.FogExp2(0x050307, 0.012);
+
+  const sizes = { w: window.innerWidth, h: window.innerHeight };
+
+  const camera = new THREE.PerspectiveCamera(42, sizes.w / sizes.h, 0.1, 200);
+  camera.position.set(0, 0, 14);
+  scene.add(camera);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  renderer.setSize(sizes.w, sizes.h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  /* ============================================================
+     LIGHTING
+     Key: warm gold upper-right · Rim: deep purple behind-left
+     Fill: faint cream below-front
+  ============================================================ */
+  const ambient = new THREE.AmbientLight(0x1a1326, 0.6);
+  scene.add(ambient);
+
+  const keyLight = new THREE.DirectionalLight(0xffd700, 3.2);
+  keyLight.position.set(8, 9, 6);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0x4b0082, 4.0);
+  rimLight.position.set(-9, 3, -8);
+  scene.add(rimLight);
+
+  const fillLight = new THREE.DirectionalLight(0xfffcf0, 0.9);
+  fillLight.position.set(0, -6, 7);
+  scene.add(fillLight);
+
+  const goldPoint = new THREE.PointLight(0xffcb52, 30, 40, 2);
+  goldPoint.position.set(0, 0, 3);
+  scene.add(goldPoint);
+
+  /* ============================================================
+     NEBULA BACKGROUND — liquid wave shader
+     Palette: top (scroll 0) deep velvet violet → bottom (scroll 1) gold
+  ============================================================ */
+  const nebulaGeo = new THREE.PlaneGeometry(2, 2);
+  const nebulaMat = new THREE.ShaderMaterial({
+    depthWrite: false,
+    depthTest: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uScroll: { value: 0 },
+      uRes: { value: new THREE.Vector2(sizes.w, sizes.h) },
+      uViolet: { value: new THREE.Color(0x1a0033) },
+      uVioletDeep: { value: new THREE.Color(0x2c0a4a) },
+      uGold: { value: new THREE.Color(0xb8860b) },
+      uGoldBright: { value: new THREE.Color(0xffd700) },
+    },
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */`
+      precision highp float;
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform float uScroll;
+      uniform vec2  uRes;
+      uniform vec3  uViolet;
+      uniform vec3  uVioletDeep;
+      uniform vec3  uGold;
+      uniform vec3  uGoldBright;
+
+      // smooth value noise
+      vec2 hash(vec2 p){
+        p = vec2(dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3)));
+        return -1.0 + 2.0*fract(sin(p)*43758.5453123);
+      }
+      float noise(vec2 p){
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f*f*(3.0-2.0*f);
+        return mix(mix(dot(hash(i+vec2(0.0,0.0)), f-vec2(0.0,0.0)),
+                       dot(hash(i+vec2(1.0,0.0)), f-vec2(1.0,0.0)), u.x),
+                   mix(dot(hash(i+vec2(0.0,1.0)), f-vec2(0.0,1.0)),
+                       dot(hash(i+vec2(1.0,1.0)), f-vec2(1.0,1.0)), u.x), u.y);
+      }
+      float fbm(vec2 p){
+        float v = 0.0;
+        float a = 0.5;
+        for(int i=0;i<5;i++){
+          v += a*noise(p);
+          p *= 2.0;
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main(){
+        vec2 uv = vUv;
+        vec2 p = uv * 3.0;
+        p.x *= uRes.x / uRes.y;
+
+        float t = uTime * 0.05;
+
+        // domain-warped liquid flow
+        vec2 q = vec2(fbm(p + t), fbm(p + vec2(5.2, 1.3) - t));
+        vec2 r = vec2(fbm(p + 4.0*q + vec2(1.7,9.2) + 0.15*t),
+                      fbm(p + 4.0*q + vec2(8.3,2.8) - 0.12*t));
+        float f = fbm(p + 4.0*r);
+
+        // palette shift by scroll
+        vec3 nightA = mix(uViolet, uVioletDeep, smoothstep(0.0,1.0,f));
+        vec3 goldA  = mix(uGold, uGoldBright, smoothstep(0.0,1.0,f));
+        vec3 col = mix(nightA, goldA, clamp(uScroll, 0.0, 1.0));
+
+        // breathing glow toward center
+        float d = distance(uv, vec2(0.5));
+        float vign = smoothstep(0.95, 0.15, d);
+        col += col * (0.5 * f) * vign;
+
+        // subtle filaments
+        col += vec3(0.12,0.08,0.04) * pow(abs(r.x*r.y),0.6) * mix(0.4,1.0,uScroll);
+
+        // deep base so the mechanism reads on black
+        col *= 0.55;
+        col = mix(vec3(0.02,0.01,0.03), col, vign*0.85 + 0.15);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  const nebula = new THREE.Mesh(nebulaGeo, nebulaMat);
+  const nebulaScene = new THREE.Scene();
+  const nebulaCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  nebulaScene.add(nebula);
+
+  /* ============================================================
+     STARDUST SPARKS — 60% gold / 40% violet
+  ============================================================ */
+  const SPARK_COUNT = 2600;
+  const sparkPos = new Float32Array(SPARK_COUNT * 3);
+  const sparkCol = new Float32Array(SPARK_COUNT * 3);
+  const sparkScale = new Float32Array(SPARK_COUNT);
+  const cGold = new THREE.Color(0xffd27a);
+  const cViolet = new THREE.Color(0x8a4bd6);
+
+  for (let i = 0; i < SPARK_COUNT; i++) {
+    const r = 4 + Math.random() * 22;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    sparkPos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+    sparkPos[i*3+1] = (Math.random() - 0.5) * 26;
+    sparkPos[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+
+    const c = Math.random() < 0.6 ? cGold : cViolet;
+    sparkCol[i*3] = c.r; sparkCol[i*3+1] = c.g; sparkCol[i*3+2] = c.b;
+    sparkScale[i] = Math.random() * 0.06 + 0.015;
+  }
+
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+  sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+  sparkGeo.setAttribute('aScale', new THREE.BufferAttribute(sparkScale, 1));
+
+  const sparkMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) } },
+    vertexShader: /* glsl */`
+      attribute float aScale;
+      attribute vec3 color;
+      varying vec3 vColor;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      void main(){
+        vColor = color;
+        vec3 pos = position;
+        pos.y += sin(uTime*0.2 + position.x*0.5) * 0.6;
+        pos.x += cos(uTime*0.15 + position.z*0.4) * 0.5;
+        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float twinkle = 0.6 + 0.4*sin(uTime*2.0 + position.z*3.0);
+        gl_PointSize = aScale * 900.0 * uPixelRatio * twinkle / -mv.z;
+      }
+    `,
+    fragmentShader: /* glsl */`
+      varying vec3 vColor;
+      void main(){
+        float d = distance(gl_PointCoord, vec2(0.5));
+        float a = smoothstep(0.5, 0.0, d);
+        gl_FragColor = vec4(vColor, a);
+      }
+    `
+  });
+  const sparks = new THREE.Points(sparkGeo, sparkMat);
+  scene.add(sparks);
+
+  /* ============================================================
+     MECHANISM — load astrolabe.glb, else build procedural
+  ============================================================ */
+  const mechanism = new THREE.Group();
+  scene.add(mechanism);
+
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xc9962e, metalness: 1.0, roughness: 0.28,
+    emissive: 0x3a1f00, emissiveIntensity: 0.4
+  });
+  const goldBright = new THREE.MeshStandardMaterial({
+    color: 0xffd700, metalness: 1.0, roughness: 0.18,
+    emissive: 0x6a4500, emissiveIntensity: 0.6
+  });
+  const darkMetal = new THREE.MeshStandardMaterial({
+    color: 0x2a2118, metalness: 0.9, roughness: 0.45
+  });
+
+  function makeGear(radius, teeth, thickness, mat) {
+    const shape = new THREE.Shape();
+    const inner = radius * 0.82;
+    const toothH = radius - inner;
+    for (let i = 0; i < teeth; i++) {
+      const a0 = (i / teeth) * Math.PI * 2;
+      const a1 = ((i + 0.5) / teeth) * Math.PI * 2;
+      const a2 = ((i + 1) / teeth) * Math.PI * 2;
+      const ro = radius;
+      const ri = radius - toothH;
+      if (i === 0) shape.moveTo(Math.cos(a0) * ri, Math.sin(a0) * ri);
+      shape.lineTo(Math.cos(a0) * ro, Math.sin(a0) * ro);
+      shape.lineTo(Math.cos(a1) * ro, Math.sin(a1) * ro);
+      shape.lineTo(Math.cos(a1) * ri, Math.sin(a1) * ri);
+      shape.lineTo(Math.cos(a2) * ri, Math.sin(a2) * ri);
+    }
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, radius * 0.25, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: thickness, bevelEnabled: true,
+      bevelThickness: thickness * 0.15, bevelSize: thickness * 0.12, bevelSegments: 2, steps: 1
+    });
+    geo.center();
+    return new THREE.Mesh(geo, mat);
+  }
+
+  function makeRing(radius, tube, mat) {
+    const geo = new THREE.TorusGeometry(radius, tube, 20, 120);
+    return new THREE.Mesh(geo, mat);
+  }
+
+  function buildProceduralAstrolabe() {
+    const g = new THREE.Group();
+
+    // Armillary outer rings (astrolabe look)
+    const r1 = makeRing(4.2, 0.06, goldBright); g.add(r1);
+    const r2 = makeRing(3.7, 0.05, goldMat); r2.rotation.x = Math.PI / 2; g.add(r2);
+    const r3 = makeRing(3.9, 0.045, goldMat); r3.rotation.y = Math.PI / 2.4; g.add(r3);
+    const r4 = makeRing(3.4, 0.04, goldBright); r4.rotation.x = Math.PI / 3; r4.rotation.z = Math.PI/6; g.add(r4);
+
+    // graduated tick ring
+    const tickGroup = new THREE.Group();
+    const tickGeo = new THREE.BoxGeometry(0.04, 0.22, 0.04);
+    for (let i = 0; i < 72; i++) {
+      const t = new THREE.Mesh(tickGeo, goldBright);
+      const a = (i / 72) * Math.PI * 2;
+      t.position.set(Math.cos(a) * 4.45, Math.sin(a) * 4.45, 0);
+      t.rotation.z = a;
+      tickGroup.add(t);
+    }
+    g.add(tickGroup);
+
+    // Layered gear train
+    const gears = [];
+    const gearDefs = [
+      { r: 2.6, teeth: 48, th: 0.18, z: 0,    mat: goldMat,    spin:  0.6 },
+      { r: 1.7, teeth: 34, th: 0.16, z: 0.25, mat: goldBright, spin: -0.9 },
+      { r: 1.1, teeth: 22, th: 0.14, z: 0.5,  mat: goldMat,    spin:  1.4 },
+      { r: 0.7, teeth: 16, th: 0.12, z: 0.72, mat: goldBright, spin: -2.0 },
+      { r: 2.0, teeth: 40, th: 0.14, z: -0.3, mat: darkMetal,  spin:  0.45 },
+    ];
+    gearDefs.forEach((d, idx) => {
+      const gear = makeGear(d.r, d.teeth, d.th, d.mat);
+      gear.position.z = d.z;
+      // offset secondary gears so they interlock visually
+      if (idx === 1) gear.position.x = 2.0;
+      if (idx === 2) gear.position.set(-1.4, 1.5, 0.5);
+      if (idx === 3) gear.position.set(1.2, -1.6, 0.72);
+      gear.userData.spin = d.spin;
+      gears.push(gear);
+      g.add(gear);
+    });
+
+    // central hub
+    const hubGeo = new THREE.CylinderGeometry(0.45, 0.55, 0.6, 32);
+    const hub = new THREE.Mesh(hubGeo, goldBright);
+    hub.rotation.x = Math.PI / 2;
+    g.add(hub);
+
+    const coreGeo = new THREE.IcosahedronGeometry(0.32, 1);
+    const core = new THREE.Mesh(coreGeo, new THREE.MeshStandardMaterial({
+      color: 0xffe9a8, metalness: 0.4, roughness: 0.1,
+      emissive: 0xffb300, emissiveIntensity: 1.6
+    }));
+    core.position.z = 0.4;
+    g.add(core);
+
+    // pointer / alidade
+    const armGeo = new THREE.BoxGeometry(8.4, 0.12, 0.08);
+    const arm = new THREE.Mesh(armGeo, goldBright);
+    arm.position.z = 0.85;
+    g.add(arm);
+
+    // little orbiting planets on the rings
+    const planetMat = new THREE.MeshStandardMaterial({ color: 0xffd27a, metalness: 0.8, roughness: 0.3, emissive: 0x5a3a00, emissiveIntensity: 0.5 });
+    const planets = [];
+    for (let i = 0; i < 4; i++) {
+      const pl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 24), planetMat);
+      pl.userData.orbitR = 2.8 + i * 0.4;
+      pl.userData.speed = 0.4 + i * 0.25;
+      pl.userData.phase = i * 1.6;
+      g.add(pl);
+      planets.push(pl);
+    }
+
+    g.userData = { gears, planets, ticks: tickGroup, rings: [r1, r2, r3, r4], core, arm };
+    return g;
+  }
+
+  let astrolabe = buildProceduralAstrolabe();
+  mechanism.add(astrolabe);
+
+  // Attempt to load a real GLB if a base URL is configured
+  if (ASSET_BASE_URL) {
+    const loader = new GLTFLoader();
+    loader.load(
+      ASSET_BASE_URL + MODEL_FILE,
+      (gltf) => {
+        mechanism.remove(astrolabe);
+        const model = gltf.scene;
+        // normalize scale into frame
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        model.scale.setScalar(8 / maxDim);
+        model.position.sub(center.multiplyScalar(8 / maxDim));
+        model.traverse((o) => {
+          if (o.isMesh) {
+            o.material = goldMat.clone();
+          }
+        });
+        astrolabe = new THREE.Group();
+        astrolabe.add(model);
+        astrolabe.userData = { gears: [], planets: [], rings: [] };
+        mechanism.add(astrolabe);
+      },
+      undefined,
+      () => { /* keep procedural fallback */ }
+    );
+  }
+
+  /* ============================================================
+     PER-LETTER SLIDE TITLES (blur-up)
+  ============================================================ */
+  document.querySelectorAll('.slide-title').forEach((el) => {
+    const text = el.getAttribute('data-text');
+    el.innerHTML = '';
+    let charIndex = 0;
+    text.split('\n').forEach((line, li, arr) => {
+      [...line].forEach((chr) => {
+        const span = document.createElement('span');
+        span.className = 'ch';
+        span.textContent = chr === ' ' ? ' ' : chr;
+        span.style.transitionDelay = (charIndex * 0.03) + 's';
+        el.appendChild(span);
+        charIndex++;
+      });
+      if (li < arr.length - 1) el.appendChild(document.createElement('br'));
+    });
+  });
+
+  /* ============================================================
+     SCROLL + MOUSE STATE  (lerp values preserved)
+  ============================================================ */
+  let scrollTarget = 0;     // 0..1
+  let scrollCurrent = 0;
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  function getScrollProgress() {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    return max > 0 ? window.scrollY / max : 0;
+  }
+
+  window.addEventListener('scroll', () => { scrollTarget = getScrollProgress(); }, { passive: true });
+
+  window.addEventListener('mousemove', (e) => {
+    mouse.tx = (e.clientX / sizes.w) * 2 - 1;
+    mouse.ty = -((e.clientY / sizes.h) * 2 - 1);
+  });
+
+  /* ---------- Slides activation ---------- */
+  const slides = [...document.querySelectorAll('.slide')];
+  // milestones across the scroll range
+  const milestones = [0.10, 0.37, 0.63, 0.88];
+  function updateSlides(p) {
+    slides.forEach((s, i) => {
+      const m = milestones[i];
+      const active = Math.abs(p - m) < 0.12;
+      s.classList.toggle('active', active);
+    });
+  }
+
+  /* ---------- Stories progress ---------- */
+  const segs = [...document.querySelectorAll('.progress-seg span')];
+  function updateProgress(p) {
+    const seg = 1 / segs.length;
+    segs.forEach((s, i) => {
+      const start = i * seg;
+      const local = Math.min(Math.max((p - start) / seg, 0), 1);
+      s.style.width = (local * 100) + '%';
+    });
+  }
+
+  /* ---------- Grid drifting dots ---------- */
+  const gridLines = document.getElementById('gridLines');
+  const gridDots = [];
+  for (let i = 0; i < 5; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'grid-dot';
+    const lineEl = gridLines.children[i];
+    lineEl.appendChild(dot);
+    gridDots.push({ el: dot, speed: 0.15 + Math.random() * 0.25, phase: Math.random() * 100 });
+  }
+
+  /* ============================================================
+     RESIZE
+  ============================================================ */
+  window.addEventListener('resize', () => {
+    sizes.w = window.innerWidth; sizes.h = window.innerHeight;
+    camera.aspect = sizes.w / sizes.h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(sizes.w, sizes.h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    nebulaMat.uniforms.uRes.value.set(sizes.w, sizes.h);
+  });
+
+  /* ============================================================
+     CAMERA ORBIT — full 360° around mechanism on scroll
+  ============================================================ */
+  const ORBIT_RADIUS = 14;
+  function updateCamera(p) {
+    const angle = p * Math.PI * 2;            // full 360
+    const radius = ORBIT_RADIUS - p * 2.0;    // slowly draw closer
+    const height = Math.sin(p * Math.PI * 2) * 3.0 + (p - 0.5) * 2.0;
+
+    // mouse parallax offset
+    const mx = mouse.x * 1.6;
+    const my = mouse.y * 1.2;
+
+    camera.position.x = Math.sin(angle) * radius + mx;
+    camera.position.z = Math.cos(angle) * radius;
+    camera.position.y = height + my;
+    camera.lookAt(0, 0, 0);
+  }
+
+  /* ============================================================
+     LOADER fill
+  ============================================================ */
+  const loader = document.getElementById('loader');
+  const loaderBar = document.getElementById('loaderBar');
+  let loadProg = 0;
+  const loadTimer = setInterval(() => {
+    loadProg = Math.min(100, loadProg + Math.random() * 18);
+    loaderBar.style.width = loadProg + '%';
+    if (loadProg >= 100) {
+      clearInterval(loadTimer);
+      setTimeout(() => loader.classList.add('done'), 350);
+    }
+  }, 160);
+
+  /* ============================================================
+     RENDER LOOP
+  ============================================================ */
+  const clock = new THREE.Clock();
+
+  function tick() {
+    const t = clock.getElapsedTime();
+
+    // lerp scroll & mouse — values preserved from original logic
+    scrollCurrent += (scrollTarget - scrollCurrent) * 0.025;
+    mouse.x += (mouse.tx - mouse.x) * 0.05;
+    mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+    // nebula
+    nebulaMat.uniforms.uTime.value = t;
+    nebulaMat.uniforms.uScroll.value = scrollCurrent;
+
+    // sparks
+    sparkMat.uniforms.uTime.value = t;
+    sparks.rotation.y = t * 0.02;
+
+    // camera
+    updateCamera(scrollCurrent);
+
+    // mechanism animation
+    mechanism.rotation.y = scrollCurrent * Math.PI * 0.5 + t * 0.03;
+    mechanism.rotation.x = Math.sin(scrollCurrent * Math.PI) * 0.15;
+
+    const ud = astrolabe.userData || {};
+    if (ud.gears) ud.gears.forEach((gr) => { gr.rotation.z += gr.userData.spin * 0.01; });
+    if (ud.rings) {
+      if (ud.rings[1]) ud.rings[1].rotation.z += 0.003;
+      if (ud.rings[2]) ud.rings[2].rotation.x += 0.002;
+      if (ud.rings[3]) ud.rings[3].rotation.y += 0.004;
+    }
+    if (ud.arm) ud.arm.rotation.z += 0.006;
+    if (ud.ticks) ud.ticks.rotation.z -= 0.0008;
+    if (ud.core) { ud.core.rotation.y += 0.02; ud.core.rotation.x += 0.01; }
+    if (ud.planets) ud.planets.forEach((pl) => {
+      const a = t * pl.userData.speed + pl.userData.phase;
+      pl.position.set(Math.cos(a) * pl.userData.orbitR, Math.sin(a) * pl.userData.orbitR * 0.6, Math.sin(a*0.7) * 0.8);
+    });
+
+    // gold key point light pulse
+    goldPoint.intensity = 26 + Math.sin(t * 0.8) * 8;
+
+    // UI
+    updateSlides(scrollCurrent);
+    updateProgress(scrollCurrent);
+
+    // grid dots drift
+    gridDots.forEach((d) => {
+      const y = ((t * d.speed * 0.12 + d.phase) % 1);
+      d.el.style.transform = `translateY(${y * window.innerHeight}px)`;
+      d.el.style.opacity = (0.3 + 0.7 * Math.sin(y * Math.PI)).toFixed(2);
+    });
+
+    // render nebula behind, scene in front
+    renderer.autoClear = true;
+    renderer.render(nebulaScene, nebulaCam);
+    renderer.autoClear = false;
+    renderer.render(scene, camera);
+
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  // init state
+  scrollTarget = getScrollProgress();
+  </script>
+
+  <script src="assets/site.js"></script>
+</body>
+</html>

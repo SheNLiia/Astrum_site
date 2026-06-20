@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Astrum — Связаться</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+
+  <div class="page-fade"></div>
+  <div class="cosmic-bg"></div>
+
+  <div class="main-header">
+    <a href="index.html" class="brand">Astrum</a>
+    <nav class="header-nav">
+      <a href="mechanics.html" class="nav-link">Механика</a>
+      <span class="nav-dot"></span>
+      <a href="orbits.html" class="nav-link">Орбиты</a>
+      <span class="nav-dot"></span>
+      <a href="time.html" class="nav-link">Время</a>
+      <span class="nav-dot"></span>
+      <a href="cosmos.html" class="nav-link">Космос</a>
+    </nav>
+    <div class="header-actions">
+      <a href="contact.html" class="contact-btn">Связаться <span class="btn-circle"></span></a>
+    </div>
+  </div>
+
+  <main class="page">
+    <div class="page-kicker">Связаться</div>
+    <h1 class="page-title">Откройте<br>Вечность</h1>
+
+    <div class="contact-grid">
+      <form class="contact-form" id="contactForm" novalidate>
+        <div class="field">
+          <label for="name">Имя</label>
+          <input type="text" id="name" name="name" placeholder="Ваше имя" required />
+        </div>
+        <div class="field">
+          <label for="email">Электронная почта</label>
+          <input type="email" id="email" name="email" placeholder="you@astrum.space" required />
+        </div>
+        <div class="field">
+          <label for="message">Сообщение</label>
+          <textarea id="message" name="message" rows="3" placeholder="Расскажите о вашем проекте" required></textarea>
+        </div>
+        <button type="submit" class="submit-btn">Отправить</button>
+        <p class="form-note" id="formNote" aria-live="polite"></p>
+      </form>
+
+      <aside class="contact-info">
+        <p>Мы создаём цифровые механизмы вечности на стыке искусства, инженерии и космоса. Расскажите о своей идее — и мы приведём её в движение.</p>
+        <p>
+          Почта<br>
+          <a href="mailto:hello@astrum.space">hello@astrum.space</a>
+        </p>
+        <p>
+          Студия<br>
+          Москва · Лиссабон · по всему миру
+        </p>
+        <p>
+          Социальные сети<br>
+          <a href="#">Behance</a> · <a href="#">Instagram</a> · <a href="#">Dribbble</a>
+        </p>
+      </aside>
+    </div>
+
+    <div class="page-nav-foot">
+      <a href="cosmos.html" class="page-link prev">← Космос</a>
+      <a href="index.html" class="page-link">На главную →</a>
+    </div>
+  </main>
+
+  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="cursor-dot" id="cursorDot"></div>
+
+  <script src="assets/site.js"></script>
+  <script>
+    // Local-only form handling (no server / no backend)
+    document.getElementById('contactForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var note = document.getElementById('formNote');
+      var name = document.getElementById('name').value.trim();
+      var email = document.getElementById('email').value.trim();
+      var msg = document.getElementById('message').value.trim();
+      if (!name || !email || !msg) {
+        note.style.color = '#ff9a9a';
+        note.textContent = 'Пожалуйста, заполните все поля.';
+        return;
+      }
+      note.style.color = 'var(--gold-soft)';
+      note.textContent = 'Спасибо, ' + name + '! Ваше сообщение отправлено в вечность.';
+      this.reset();
+    });
+  </script>
+</body>
+</html>
